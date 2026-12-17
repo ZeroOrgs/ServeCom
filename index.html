@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#071a3a">
+  <title>Serve Com | Registration</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Oswald:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <main class="stage">
+    <section class="brand" aria-label="Serve Com">
+      <div class="seal"><img class="seal-image" src="./serve-com-seal.jpg" alt="Official Serve Com seal"></div>
+      <p class="wordmark">Serve <span>Com</span></p>
+      <p class="org">Social Welfare, Emergencies, Rescue Volunteer, Enthusiast and Community Inclusion Inc.</p>
+      <p class="motto">“Charity, Humility, and Service”</p>
+      <div class="values" aria-hidden="true"><div class="value"><span class="value-icon">✓</span>Serve</div><div class="value"><span class="value-icon">♧</span>Volunteer</div><div class="value"><span class="value-icon">♡</span>Make a Difference</div></div>
+    </section>
+    <section class="form-wrap">
+      <div class="card">
+        <div class="heading"><div><h1>Registration Form</h1><p class="subtitle">Join our Organization and be part of our mission.</p></div></div>
+        <hr class="rule">
+        <form id="registration-form">
+          <fieldset><legend>Personal Information</legend><div class="grid">
+            <div class="field wide"><label for="full-name">Full Name *</label><input class="control" id="full-name" name="fullName" autocomplete="name" placeholder="Your full name" required></div>
+            <div class="field"><label for="dob">Date of Birth *</label><input class="control" id="dob" name="dateOfBirth" type="date" autocomplete="bday" required></div>
+            <div class="field"><label for="age">Age</label><input class="control" id="age" name="age" type="number" min="0" max="120" placeholder="Auto calculated" readonly><p class="age-hint">Calculated from date of birth</p></div>
+            <div class="field"><label for="gender">Gender *</label><select class="control" id="gender" name="gender" required><option value="" disabled selected>Select gender</option><option>Female</option><option>Male</option><option>Non-binary</option><option>Prefer to self-describe</option><option>Prefer not to say</option></select></div>
+            <div class="field"><label for="address">Address *</label><input class="control" id="address" name="address" autocomplete="street-address" placeholder="Street, city, region" required></div>
+          </div></fieldset>
+          <fieldset><legend>Contact Information</legend><div class="grid">
+            <div class="field"><label for="mobile">Mobile Number *</label><input class="control" id="mobile" name="mobileNumber" type="tel" autocomplete="tel" placeholder="e.g. +63 912 345 6789" required></div>
+            <div class="field"><label for="email">Email Address *</label><input class="control" id="email" name="email" type="email" autocomplete="email" placeholder="you@example.com" required></div>
+          </div></fieldset>
+          <fieldset><legend>Other Information</legend><div class="grid">
+            <div class="field wide"><label for="organization">School / Organization <span class="optional">(optional)</span></label><input class="control" id="organization" name="organization" autocomplete="organization" placeholder="School or organization"></div>
+            <div class="field"><label for="course">Course or Year Level <span class="optional">(if applicable)</span></label><input class="control" id="course" name="courseOrYear" placeholder="e.g. BS Nursing, Year 2"></div>
+            <div class="field"><label for="registration-type">Registration Type *</label><select class="control" id="registration-type" name="registrationType" required><option value="" disabled selected>Select type</option><option>Student</option><option>Volunteer</option><option>Member</option><option>Participant</option><option>Other</option></select></div>
+          </div></fieldset>
+          <fieldset><legend>Emergency Contact</legend><div class="grid">
+            <div class="field"><label for="emergency-name">Contact Person *</label><input class="control" id="emergency-name" name="emergencyContactName" placeholder="Full name" required></div>
+            <div class="field"><label for="relationship">Relationship *</label><input class="control" id="relationship" name="emergencyRelationship" placeholder="e.g. Parent, sibling" required></div>
+            <div class="field"><label for="emergency-phone">Contact Number *</label><input class="control" id="emergency-phone" name="emergencyContactNumber" type="tel" placeholder="Emergency contact number" required></div>
+          </div></fieldset>
+          <label class="consent"><input type="checkbox" required><span>I confirm that the information provided is accurate and agree to be contacted by Serve Com regarding my registration.</span></label>
+          <button class="submit" type="submit">♟ &nbsp; Submit Registration</button>
+          <p class="status" id="status" role="status" aria-live="polite"></p>
+        </form>
+        <p class="foot">Serve Com · Registration</p>
+      </div>
+    </section>
+  </main>
+  <script>
+    const dob = document.querySelector('#dob');
+    const age = document.querySelector('#age');
+    const form = document.querySelector('#registration-form');
+    const status = document.querySelector('#status');
+    const storageKey = 'serveComRegistrationSummaries';
+    let registrations = [];
+
+    try {
+      registrations = JSON.parse(localStorage.getItem(storageKey) || '[]');
+      if (!Array.isArray(registrations)) registrations = [];
+    } catch {
+      registrations = [];
+    }
+
+    dob.max = new Date().toISOString().slice(0, 10);
+    dob.addEventListener('input', () => {
+      if (!dob.value) { age.value = ''; return; }
+      const birth = new Date(`${dob.value}T00:00:00`);
+      const today = new Date();
+      let years = today.getFullYear() - birth.getFullYear();
+      if (today.getMonth() < birth.getMonth() || (today.getMonth() === birth.getMonth() && today.getDate() < birth.getDate())) years--;
+      age.value = years >= 0 ? years : '';
+    });
+    form.addEventListener('submit', event => {
+      event.preventDefault();
+      if (!form.reportValidity()) return;
+      const registration = {
+        name: document.querySelector('#full-name').value.trim(),
+        email: document.querySelector('#email').value.trim(),
+        type: document.querySelector('#registration-type').value,
+        submittedAt: new Date().toISOString(),
+        details: Object.fromEntries(new FormData(form).entries())
+      };
+      registrations.unshift(registration);
+      try {
+        localStorage.setItem(storageKey, JSON.stringify(registrations));
+        status.textContent = `Thank you, ${registration.name}! Your registration was added to the list.`;
+      } catch {
+        status.textContent = `Thank you, ${registration.name}! Your registration was added to the list for this session.`;
+      }
+      status.classList.add('show');
+      status.scrollIntoView({behavior:'smooth',block:'nearest'});
+    });
+  </script>
+</body>
+</html>

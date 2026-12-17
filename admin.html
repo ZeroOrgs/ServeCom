@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#071a3a">
+  <title>Serve Com | Admin Registration List</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Oswald:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <main class="admin-stage">
+    <section class="admin-card" aria-labelledby="admin-title">
+      <a class="back-link" href="./index.html">← Back to registration</a>
+      <header class="admin-heading">
+        <div>
+          <p class="admin-eyebrow">Serve Com · Admin</p>
+          <h1 id="admin-title">Registration List</h1>
+          <p class="admin-description">Review registrations submitted from this browser.</p>
+        </div>
+        <span class="registration-count" id="registration-count">0</span>
+      </header>
+      <label class="search-label" for="search">Search registrations</label>
+      <input class="control search-control" id="search" type="search" placeholder="Search by name, email, or type">
+      <div class="table-wrap admin-table-wrap">
+        <table>
+          <thead><tr><th>Name</th><th>Email</th><th>Registration Type</th><th>Submitted</th><th>Details</th><th>Remove</th></tr></thead>
+          <tbody id="registration-list"></tbody>
+        </table>
+      </div>
+      <p class="empty-list" id="empty-list" hidden>No registrations found.</p>
+      <dialog class="detail-dialog" id="detail-dialog" aria-labelledby="detail-title">
+        <div class="dialog-header"><div><p class="admin-eyebrow">Registration details</p><h2 id="detail-title">Registrant</h2></div><button class="dialog-close" id="dialog-close" type="button">Close</button></div>
+        <p class="detail-submitted" id="detail-submitted"></p>
+        <dl class="detail-list" id="detail-list"></dl>
+      </dialog>
+      <p class="storage-note">Entries are stored in this browser on this device. This page is not password protected.</p>
+    </section>
+  </main>
+  <script>
+    const storageKey = 'serveComRegistrationSummaries';
+    const tableBody = document.querySelector('#registration-list');
+    const count = document.querySelector('#registration-count');
+    const empty = document.querySelector('#empty-list');
+    const search = document.querySelector('#search');
+    const detailDialog = document.querySelector('#detail-dialog');
+    const detailTitle = document.querySelector('#detail-title');
+    const detailSubmitted = document.querySelector('#detail-submitted');
+    const detailList = document.querySelector('#detail-list');
+    let registrations = [];
+    const detailFields = [
+      ['fullName', 'Full Name'], ['dateOfBirth', 'Date of Birth'], ['age', 'Age'],
+      ['gender', 'Gender'], ['address', 'Address'], ['mobileNumber', 'Mobile Number'],
+      ['email', 'Email Address'], ['organization', 'School / Organization'],
+      ['courseOrYear', 'Course or Year Level'], ['registrationType', 'Registration Type'],
+      ['emergencyContactName', 'Emergency Contact Person'],
+      ['emergencyRelationship', 'Emergency Contact Relationship'],
+      ['emergencyContactNumber', 'Emergency Contact Number']
+    ];
+
+    try {
+      registrations = JSON.parse(localStorage.getItem(storageKey) || '[]');
+      if (!Array.isArray(registrations)) registrations = [];
+    } catch {
+      registrations = [];
+    }
+
+    function renderList() {
+      const query = search.value.trim().toLowerCase();
+      const matches = registrations.map((item, index) => ({item, index})).filter(({item}) =>
+        [item.name, item.email, item.type].some(value => String(value || '').toLowerCase().includes(query))
+      );
+      tableBody.replaceChildren();
+      matches.forEach(({item, index}) => {
+        const row = document.createElement('tr');
+        const submitted = new Date(item.submittedAt);
+        [item.name, item.email, item.type, Number.isNaN(submitted.getTime()) ? '' : submitted.toLocaleString()].forEach(value => {
+          const cell = document.createElement('td');
+          cell.textContent = value || '';
+          row.append(cell);
+        });
+        const actionCell = document.createElement('td');
+        const viewButton = document.createElement('button');
+        viewButton.className = 'view-details';
+        viewButton.type = 'button';
+        viewButton.dataset.registrationIndex = index;
+        viewButton.textContent = 'View details';
+        actionCell.append(viewButton);
+        row.append(actionCell);
+        const removeCell = document.createElement('td');
+        const removeButton = document.createElement('button');
+        removeButton.className = 'remove-registration';
+        removeButton.type = 'button';
+        removeButton.dataset.removeIndex = index;
+        removeButton.textContent = 'Remove';
+        removeCell.append(removeButton);
+        row.append(removeCell);
+        tableBody.append(row);
+      });
+      count.textContent = registrations.length;
+      empty.hidden = matches.length > 0;
+      empty.textContent = registrations.length && query ? 'No registrations match your search.' : 'No registrations have been submitted yet.';
+    }
+
+    tableBody.addEventListener('click', event => {
+      const removeButton = event.target.closest('[data-remove-index]');
+      if (removeButton) {
+        const index = Number(removeButton.dataset.removeIndex);
+        const registration = registrations[index];
+        if (!registration || !window.confirm(`Remove the registration for ${registration.name || 'this person'}?`)) return;
+        registrations.splice(index, 1);
+        try {
+          localStorage.setItem(storageKey, JSON.stringify(registrations));
+        } catch {
+          window.alert('Could not save the change in this browser.');
+        }
+        renderList();
+        return;
+      }
+      const button = event.target.closest('[data-registration-index]');
+      if (!button) return;
+      const registration = registrations[Number(button.dataset.registrationIndex)];
+      if (!registration) return;
+      detailTitle.textContent = registration.name || 'Registrant';
+      const submitted = new Date(registration.submittedAt);
+      detailSubmitted.textContent = Number.isNaN(submitted.getTime()) ? '' : `Submitted ${submitted.toLocaleString()}`;
+      detailList.replaceChildren();
+      if (registration.details) {
+        detailFields.forEach(([key, label]) => {
+          const term = document.createElement('dt');
+          term.textContent = label;
+          const description = document.createElement('dd');
+          description.textContent = registration.details[key] || '—';
+          detailList.append(term, description);
+        });
+      } else {
+        const term = document.createElement('dt');
+        term.textContent = 'Details';
+        const description = document.createElement('dd');
+        description.textContent = 'Full details are unavailable for this older entry. New submissions will include all form details.';
+        detailList.append(term, description);
+      }
+      detailDialog.showModal();
+    });
+
+    document.querySelector('#dialog-close').addEventListener('click', () => detailDialog.close());
+    search.addEventListener('input', renderList);
+    window.addEventListener('storage', event => {
+      if (event.key === storageKey) {
+        try { registrations = JSON.parse(event.newValue || '[]'); }
+        catch { registrations = []; }
+        if (!Array.isArray(registrations)) registrations = [];
+        renderList();
+      }
+    });
+    renderList();
+  </script>
+</body>
+</html>
